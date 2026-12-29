@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doctor review</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
+  h1, h2 { color: teal; }
+  input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
+  button { background: teal; color: white; border: none; border-radius: 8px; }
+  li { margin-bottom: 10px; overflow-wrap: anywhere; }
+</style>
+
+<h1>Doctor review (demo)</h1>
+<p><a href="history.html">See review history</a></p>
+<input id="link" placeholder="Video link">
+<input id="verdict" placeholder="Your verdict and why">
+<select id="rating">
+  <option>FALSE</option>
+  <option>CAUTION</option>
+  <option>TRUE</option>
+</select>
+<input id="doctor" placeholder="Doctor's name (demo)">
+<input id="specialty" placeholder="Specialty, e.g. General Practitioner">
+<button onclick="save()">Save</button>
+<p id="message"></p>
+
+<h2>Waiting for review</h2>
+<ul id="waiting"></ul>
+
+<script>
+  // reads one box and cuts off extra spaces
+  function read(id) {
+    return document.getElementById(id).value.trim();
+  }
+
+  function save() {
+    const link = read("link");
+    const verdict = read("verdict");
+    const doctor = read("doctor");
+    const specialty = read("specialty");
+    const message = document.getElementById("message");
+
+    if (!link.startsWith("http") || !verdict || !doctor || !specialty) {
+      message.textContent = "Fill in every box. The link must start with http.";
+      return;
+    }
+
+    const review = read("rating") + ": " + verdict + " (Reviewed by " + doctor + ", " + specialty + ")";
+
+    // keep older reviews and add the new one underneath
+    const old = localStorage.getItem(link);
+    localStorage.setItem(link, old ? old + "\n" + review : review);
+
+    // add it to the history with the date and time
+    const log = JSON.parse(localStorage.getItem("history")) || [];
+    log.push({ link: link, review: review, when: new Date().toLocaleString() });
+    localStorage.setItem("history", JSON.stringify(log));
+
+    message.textContent = "Saved!";
+    showQueue();
+  }
+
+  function showQueue() {
+    const queue = JSON.parse(localStorage.getItem("queue")) || [];
+    const list = document.getElementById("waiting");
+    list.textContent = "";
+    for (const link of queue) {
+      if (!localStorage.getItem(link) && link.startsWith("http")) {
+        const item = document.createElement("li");
+        const anchor = document.createElement("a");
+        anchor.textContent = link;
+        anchor.href = link;
+        anchor.target = "_blank";
+        anchor.rel = "noopener";
+        anchor.onclick = function () {
+          document.getElementById("link").value = link;
+        };
+        item.appendChild(anchor);
+        list.appendChild(item);
+      }
+    }
+  }
+
+  showQueue();
+</script>

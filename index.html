@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a health video</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
+  h1, h2 { color: teal; }
+  input, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
+  button { background: teal; color: white; border: none; border-radius: 8px; }
+  #result { border-radius: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+</style>
+
+<h1>Is this health video true?</h1>
+<p>General information, not a diagnosis. If you feel very unwell, get medical help now.</p>
+<input id="link" placeholder="Paste a video link">
+<button onclick="check()">Check it</button>
+<p id="result"></p>
+
+<script>
+  const checked = {
+    "https://example.com/salt-video": "FALSE: Do not try this. (Demo doctor)"
+  };
+
+  function check() {
+    const link = document.getElementById("link").value.trim();
+    const result = document.getElementById("result");
+    let answer = "";
+
+    if (!link.startsWith("http")) {
+      answer = "Paste a full link that starts with http.";
+    } else if (link in checked || localStorage.getItem(link)) {
+      answer = localStorage.getItem(link) || checked[link];
+    } else {
+      const queue = JSON.parse(localStorage.getItem("queue")) || [];
+      if (!queue.includes(link)) {
+        queue.push(link);
+        localStorage.setItem("queue", JSON.stringify(queue));
+      }
+      answer = "Not checked yet. Don't try this. Added to the doctor's list.";
+    }
+
+    // the last match wins, so FALSE (red) beats the others
+    let colour = "lightgray";
+    if (answer.includes("TRUE:")) colour = "lightgreen";
+    if (answer.includes("CAUTION:")) colour = "gold";
+    if (answer.includes("FALSE:")) colour = "salmon";
+
+    result.textContent = answer;
+    result.style.backgroundColor = colour;
+    result.style.padding = "20px";
+    result.style.fontSize = "20px";
+  }
+</script>

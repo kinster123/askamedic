@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review history</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
+  h1, h2 { color: teal; }
+  li { margin-bottom: 10px; overflow-wrap: anywhere; }
+</style>
+
+<h1>Review history</h1>
+<p><a href="doctor.html">Back to the doctor page</a></p>
+<ul id="list"></ul>
+
+<script>
+  const log = JSON.parse(localStorage.getItem("history")) || [];
+
+  // automatically add reviews saved before the history existed
+  for (let i = 0; i < localStorage.length; i++) {
+    const link = localStorage.key(i);
+    if (!link.startsWith("http")) continue;
+    for (const review of localStorage.getItem(link).split("\n")) {
+      const listed = log.some(e => e.link === link && e.review === review);
+      if (!listed) log.unshift({ link: link, review: review, when: "Date not recorded" });
+    }
+  }
+  localStorage.setItem("history", JSON.stringify(log));
+
+  // newest first
+  const list = document.getElementById("list");
+  for (const entry of log.slice().reverse()) {
+    const item = document.createElement("li");
+    const parts = entry.review.split(" (Reviewed by ");
+const who = parts[1] ? parts[1].slice(0, -1) : "Name not recorded";
+
+item.style.whiteSpace = "pre-line";
+item.textContent = "Reviewed by: " + who +
+  "\nWhen: " + entry.when +
+  "\nVideo: " + entry.link +
+  "\nVerdict: " + parts[0];
+    list.appendChild(item);
+  }
+  if (log.length === 0) list.textContent = "No reviews yet.";
+</script>
