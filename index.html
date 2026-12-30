@@ -34,22 +34,26 @@
       answer = localStorage.getItem(link) || checked[link];
     } else {
       const question = document.getElementById("question").value.trim();
-if (question) {
-  localStorage.setItem("q:" + link, question);
-  fetch("https://formsubmit.co/ajax/kinsterfrimpong@gmail.com", {
-  method: "POST",
-  headers: { "Content-Type": "application/json", "Accept": "application/json" },
-  body: JSON.stringify({
-    _subject: "New askamedic question",
-    video: link,
-    question: question || "No question typed"
-  })
-}).catch(() => console.log("Email not sent"));
-}
+      if (question) {
+        localStorage.setItem("q:" + link, question);
+      }
+
       const queue = JSON.parse(localStorage.getItem("queue")) || [];
       if (!queue.includes(link)) {
         queue.push(link);
         localStorage.setItem("queue", JSON.stringify(queue));
+
+        fetch("https://formsubmit.co/ajax/69dc159d2de24cbd4488ba42cf9b7723", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            _subject: "New askamedic question",
+            video: link,
+            question: question || "No question typed"
+          })
+        }).then(response => response.json())
+          .then(data => console.log("FormSubmit says:", data))
+          .catch(error => console.log("Email not sent:", error));
       }
       answer = "Not checked yet. Don't try this. Added to the doctor's list.";
     }
