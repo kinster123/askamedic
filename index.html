@@ -13,6 +13,7 @@
 <h1>Is this health video true?</h1>
 <p>General information, not a diagnosis. If you feel very unwell, get medical help now.</p>
 <input id="link" placeholder="Paste a video link">
+<input id="question" placeholder="Your question about this video (optional)">
 <button onclick="check()">Check it</button>
 <p id="result"></p>
 
@@ -31,6 +32,10 @@
     } else if (link in checked || localStorage.getItem(link)) {
       answer = localStorage.getItem(link) || checked[link];
     } else {
+      const question = document.getElementById("question").value.trim();
+if (question) {
+  localStorage.setItem("q:" + link, question);
+}git
       const queue = JSON.parse(localStorage.getItem("queue")) || [];
       if (!queue.includes(link)) {
         queue.push(link);

@@ -76,6 +76,10 @@
           document.getElementById("link").value = link;
         };
         item.appendChild(anchor);
+        const question = localStorage.getItem("q:" + link);
+if (question) {
+  item.append(" | Question: " + question);
+}
         list.appendChild(item);
       }
     }
