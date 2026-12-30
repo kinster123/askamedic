@@ -11,6 +11,15 @@
 </style>
 
 <h1>Doctor review (demo)</h1>
+<div id="login">
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button id="signin">Log in</button>
+  <p id="loginMessage"></p>
+</div>
+
+<div id="panel" hidden>
+  <button id="signout">Log out</button>
 <p><a href="history.html">See review history</a></p>
 <input id="link" placeholder="Video link">
 <input id="verdict" placeholder="Your verdict and why">
@@ -27,6 +36,7 @@
 <h2>Waiting for review</h2>
 <ul id="waiting"></ul>
 
+</div>
 <script>
   // reads one box and cuts off extra spaces
   function read(id) {
@@ -86,4 +96,35 @@ if (question) {
   }
 
   showQueue();
+</script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+    from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+  const app = initializeApp({
+    apiKey: "AIzaSyBFlBLMtwP7lr8yN5jcuXEedDWuE16kAEQ",
+    authDomain: "askamedic-38011.firebaseapp.com",
+    projectId: "askamedic-38011",
+    appId: "1:761144889994:web:62bd58a2baee7b6a631373"
+  });
+  const auth = getAuth(app);
+  const get = id => document.getElementById(id);
+
+  get("signin").onclick = async function () {
+    try {
+      await signInWithEmailAndPassword(auth, get("email").value.trim(), get("password").value);
+      get("password").value = "";
+      get("loginMessage").textContent = "";
+    } catch (error) {
+      get("loginMessage").textContent = "Login failed: " + error.code;
+    }
+  };
+
+  get("signout").onclick = () => signOut(auth);
+
+  onAuthStateChanged(auth, function (user) {
+    get("login").hidden = !!user;
+    get("panel").hidden = !user;
+  });
 </script>

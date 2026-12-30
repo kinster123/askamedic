@@ -2,6 +2,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check a health video</title>
+<link rel="manifest" href="manifest.json">
 <style>
   body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
   h1, h2 { color: teal; }
@@ -35,7 +36,7 @@
       const question = document.getElementById("question").value.trim();
 if (question) {
   localStorage.setItem("q:" + link, question);
-}git
+}
       const queue = JSON.parse(localStorage.getItem("queue")) || [];
       if (!queue.includes(link)) {
         queue.push(link);
