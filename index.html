@@ -36,6 +36,15 @@
       const question = document.getElementById("question").value.trim();
 if (question) {
   localStorage.setItem("q:" + link, question);
+  fetch("https://formsubmit.co/ajax/kinsterfrimpong@gmail.com", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "Accept": "application/json" },
+  body: JSON.stringify({
+    _subject: "New askamedic question",
+    video: link,
+    question: question || "No question typed"
+  })
+}).catch(() => console.log("Email not sent"));
 }
       const queue = JSON.parse(localStorage.getItem("queue")) || [];
       if (!queue.includes(link)) {
