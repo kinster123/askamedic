@@ -5,8 +5,15 @@
 <link rel="manifest" href="manifest.json">
 <style>
   body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
+ body {
+  min-height: 100vh;
+  background-color: #e6f7f4;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M26 18h8v8h8v8h-8v8h-8v-8h-8v-8h8z' fill='%23008080' opacity='0.07'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #e6f7f4, #cfeaff);
+}
   h1, h2 { color: teal; }
-  input, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
+  input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
   button { background: teal; color: white; border: none; border-radius: 8px; }
   #result { border-radius: 8px; white-space: pre-line; overflow-wrap: anywhere; }
 </style>
@@ -15,6 +22,16 @@
 <p>General information, not a diagnosis. If you feel very unwell, get medical help now.</p>
 <input id="link" placeholder="Paste a video link">
 <input id="question" placeholder="Your question about this video (optional)">
+<button onclick="speak()">🎤 Speak your question (English)</button>
+<label for="language">Doctor should reply in:</label>
+<select id="language">
+  <option>English</option>
+  <option>Twi</option>
+  <option>Ga</option>
+  <option>Ewe</option>
+  <option>Hausa</option>
+  <option>French</option>
+</select>
 <button onclick="check()">Check it</button>
 <p id="result"></p>
 
@@ -23,6 +40,19 @@
     "https://example.com/salt-video": "FALSE: Do not try this. (Demo doctor)"
   };
 
+  function speak() {
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const box = document.getElementById("question");
+  if (!Recognition) {
+    box.placeholder = "Voice typing isn't supported in this browser";
+    return;
+  }
+  const mic = new Recognition();
+  mic.lang = "en-GH";
+  mic.onresult = event => { box.value = event.results[0][0].transcript; };
+  mic.onerror = event => { box.placeholder = "Voice error: " + event.error; };
+  mic.start();
+}
   function check() {
     const link = document.getElementById("link").value.trim();
     const result = document.getElementById("result");
@@ -33,7 +63,9 @@
     } else if (link in checked || localStorage.getItem(link)) {
       answer = localStorage.getItem(link) || checked[link];
     } else {
-      const question = document.getElementById("question").value.trim();
+     const typed = document.getElementById("question").value.trim();
+const language = document.getElementById("language").value;
+const question = typed + " (Reply in " + language + ")";
       if (question) {
         localStorage.setItem("q:" + link, question);
       }
