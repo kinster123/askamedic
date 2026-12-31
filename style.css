@@ -1,0 +1,10 @@
+body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; color: #0f3d3a; min-height: 100vh;
+  background-color: #d9f7f1;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cg opacity='0.18'%3E%3Cpath d='M22 15h10v10h10v10H32v10H22V35H12V25h10z' fill='%230077cc'/%3E%3Cpath d='M110 50C90 37 92 18 102 18c5 0 8 4 8 7 0-3 3-7 8-7 10 0 12 19-8 32z' fill='%23e0435c'/%3E%3Crect x='50' y='100' width='44' height='18' rx='9' fill='%2300a878' transform='rotate(-35 72 109)'/%3E%3C/g%3E%3C/svg%3E"),
+    linear-gradient(160deg, #d9f7f1, #d6ecff, #f1e4ff); }
+h1, h2 { color: teal; }
+input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
+button { background: teal; color: white; border: none; border-radius: 8px; }
+li { margin-bottom: 10px; white-space: pre-line; overflow-wrap: anywhere; }
+#result { border-radius: 8px; white-space: pre-line; }

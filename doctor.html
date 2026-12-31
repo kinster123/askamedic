@@ -2,136 +2,80 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Doctor review</title>
-<style>
-  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
-  body {
-  min-height: 100vh;
-  background-color: #e6f7f4;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M26 18h8v8h8v8h-8v8h-8v-8h-8v-8h8z' fill='%23008080' opacity='0.07'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #e6f7f4, #cfeaff);
-}
-  h1, h2 { color: teal; }
-  input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
-  button { background: teal; color: white; border: none; border-radius: 8px; }
-  li { margin-bottom: 10px; overflow-wrap: anywhere; }
-</style>
+<link rel="stylesheet" href="style.css">
 
 <h1>Doctor review (demo)</h1>
 <div id="login">
   <input id="email" type="email" placeholder="Email">
   <input id="password" type="password" placeholder="Password">
   <button id="signin">Log in</button>
-  <p id="loginMessage"></p>
 </div>
-
 <div id="panel" hidden>
   <button id="signout">Log out</button>
-<p><a href="history.html">See review history</a></p>
-<input id="link" placeholder="Video link">
-<input id="verdict" placeholder="Your verdict and why">
-<select id="rating">
-  <option>FALSE</option>
-  <option>CAUTION</option>
-  <option>TRUE</option>
-</select>
-<input id="doctor" placeholder="Doctor's name (demo)">
-<input id="specialty" placeholder="Specialty, e.g. General Practitioner">
-<button onclick="save()">Save</button>
+  <p><a href="history.html">See review history</a></p>
+  <input id="link" placeholder="Video link">
+  <input id="verdict" placeholder="Your verdict and why">
+  <select id="rating"><option>FALSE</option><option>CAUTION</option><option>TRUE</option></select>
+  <input id="doctor" placeholder="Doctor's name (demo)">
+  <input id="specialty" placeholder="Specialty">
+  <button id="save">Save</button>
+  <h2>Waiting for review</h2>
+  <ul id="waiting"></ul>
+</div>
 <p id="message"></p>
 
-<h2>Waiting for review</h2>
-<ul id="waiting"></ul>
-
-</div>
-<script>
-  // reads one box and cuts off extra spaces
-  function read(id) {
-    return document.getElementById(id).value.trim();
-  }
-
-  function save() {
-    const link = read("link");
-    const verdict = read("verdict");
-    const doctor = read("doctor");
-    const specialty = read("specialty");
-    const message = document.getElementById("message");
-
-    if (!link.startsWith("http") || !verdict || !doctor || !specialty) {
-      message.textContent = "Fill in every box. The link must start with http.";
-      return;
-    }
-
-    const review = read("rating") + ": " + verdict + " (Reviewed by " + doctor + ", " + specialty + ")";
-
-    // keep older reviews and add the new one underneath
-    const old = localStorage.getItem(link);
-    localStorage.setItem(link, old ? old + "\n" + review : review);
-
-    // add it to the history with the date and time
-    const log = JSON.parse(localStorage.getItem("history")) || [];
-    log.push({ link: link, review: review, when: new Date().toLocaleString() });
-    localStorage.setItem("history", JSON.stringify(log));
-
-    message.textContent = "Saved!";
-    showQueue();
-  }
-
-  function showQueue() {
-    const queue = JSON.parse(localStorage.getItem("queue")) || [];
-    const list = document.getElementById("waiting");
-    list.textContent = "";
-    for (const link of queue) {
-      if (!localStorage.getItem(link) && link.startsWith("http")) {
-        const item = document.createElement("li");
-        const anchor = document.createElement("a");
-        anchor.textContent = link;
-        anchor.href = link;
-        anchor.target = "_blank";
-        anchor.rel = "noopener";
-        anchor.onclick = function () {
-          document.getElementById("link").value = link;
-        };
-        item.appendChild(anchor);
-        const question = localStorage.getItem("q:" + link);
-if (question) {
-  item.append(" | Question: " + question);
-}
-        list.appendChild(item);
-      }
-    }
-  }
-
-  showQueue();
-</script>
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-  import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
-    from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-
-  const app = initializeApp({
-    apiKey: "AIzaSyBFlBLMtwP7lr8yN5jcuXEedDWuE16kAEQ",
-    authDomain: "askamedic-38011.firebaseapp.com",
-    projectId: "askamedic-38011",
-    appId: "1:761144889994:web:62bd58a2baee7b6a631373"
-  });
-  const auth = getAuth(app);
+  import { auth, db, video, getDoc, setDoc, updateDoc, arrayUnion, getDocs, collection,
+    signInWithEmailAndPassword, signOut, onAuthStateChanged } from "./firebase.js";
   const get = id => document.getElementById(id);
+  const read = id => get(id).value.trim();
+  const say = text => { get("message").textContent = text; };
+
+  async function showQueue() {
+    const all = await getDocs(collection(db, "videos"));
+    get("waiting").textContent = "";
+    all.forEach(function (entry) {
+      const data = entry.data();
+      if (data.reviews.length || !data.link.startsWith("http")) return;
+      const item = document.createElement("li");
+      const anchor = document.createElement("a");
+      anchor.textContent = anchor.href = data.link;
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+      anchor.onclick = () => { get("link").value = data.link; };
+      item.append(anchor, "\n" + data.question);
+      get("waiting").append(item);
+    });
+  }
 
   get("signin").onclick = async function () {
     try {
-      await signInWithEmailAndPassword(auth, get("email").value.trim(), get("password").value);
+      await signInWithEmailAndPassword(auth, read("email"), get("password").value);
       get("password").value = "";
-      get("loginMessage").textContent = "";
-    } catch (error) {
-      get("loginMessage").textContent = "Login failed: " + error.code;
-    }
+      say("");
+    } catch (error) { say("Login failed: " + error.code); }
   };
-
   get("signout").onclick = () => signOut(auth);
 
   onAuthStateChanged(auth, function (user) {
     get("login").hidden = !!user;
     get("panel").hidden = !user;
+    if (user) showQueue().catch(error => say("Could not load: " + error.code));
   });
+
+  get("save").onclick = async function () {
+    const link = read("link");
+    if (!link.startsWith("http") || !read("verdict") || !read("doctor") || !read("specialty")) {
+      return say("Fill in every box.");
+    }
+    const text = read("rating") + ": " + read("verdict") +
+      " (Reviewed by " + read("doctor") + ", " + read("specialty") + ")";
+    try {
+      const found = await getDoc(video(link));
+      if (!found.exists()) await setDoc(video(link), { link: link, question: "", reviews: [] });
+      await updateDoc(video(link), { reviews: arrayUnion({ text: text, when: new Date().toLocaleString() }) });
+      say("Saved!");
+      await showQueue();
+    } catch (error) { say("Not saved: " + error.code); }
+  };
 </script>

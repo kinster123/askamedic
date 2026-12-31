@@ -2,50 +2,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Review history</title>
-<style>
-  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
-  body {
-  min-height: 100vh;
-  background-color: #e6f7f4;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M26 18h8v8h8v8h-8v8h-8v-8h-8v-8h8z' fill='%23008080' opacity='0.07'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #e6f7f4, #cfeaff);
-}
-  h1, h2 { color: teal; }
-  li { margin-bottom: 10px; overflow-wrap: anywhere; }
-</style>
+<link rel="stylesheet" href="style.css">
 
 <h1>Review history</h1>
 <p><a href="doctor.html">Back to the doctor page</a></p>
 <ul id="list"></ul>
 
-<script>
-  const log = JSON.parse(localStorage.getItem("history")) || [];
-
-  // automatically add reviews saved before the history existed
-  for (let i = 0; i < localStorage.length; i++) {
-    const link = localStorage.key(i);
-    if (!link.startsWith("http")) continue;
-    for (const review of localStorage.getItem(link).split("\n")) {
-      const listed = log.some(e => e.link === link && e.review === review);
-      if (!listed) log.unshift({ link: link, review: review, when: "Date not recorded" });
-    }
-  }
-  localStorage.setItem("history", JSON.stringify(log));
-
-  // newest first
+<script type="module">
+  import { auth, db, getDocs, collection, onAuthStateChanged } from "./firebase.js";
   const list = document.getElementById("list");
-  for (const entry of log.slice().reverse()) {
-    const item = document.createElement("li");
-    const parts = entry.review.split(" (Reviewed by ");
-const who = parts[1] ? parts[1].slice(0, -1) : "Name not recorded";
 
-item.style.whiteSpace = "pre-line";
-item.textContent = "Reviewed by: " + who +
-  "\nWhen: " + entry.when +
-  "\nVideo: " + entry.link +
-  "\nVerdict: " + parts[0];
-    list.appendChild(item);
-  }
-  if (log.length === 0) list.textContent = "No reviews yet.";
+  onAuthStateChanged(auth, async function (user) {
+    list.textContent = "";
+    if (!user) return void (list.textContent = "Log in on the doctor page first.");
+    const all = await getDocs(collection(db, "videos"));
+    all.forEach(function (entry) {
+      for (const review of entry.data().reviews) {
+        const item = document.createElement("li");
+        item.textContent = "When: " + review.when + "\nVideo: " + entry.data().link + "\n" + review.text;
+        list.append(item);
+      }
+    });
+  });
 </script>

@@ -3,102 +3,66 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Check a health video</title>
 <link rel="manifest" href="manifest.json">
-<style>
-  body { font-family: Arial, sans-serif; max-width: 500px; margin: auto; padding: 20px; background: #e6f7f4; color: #0f3d3a; }
- body {
-  min-height: 100vh;
-  background-color: #e6f7f4;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M26 18h8v8h8v8h-8v8h-8v-8h-8v-8h8z' fill='%23008080' opacity='0.07'/%3E%3C/svg%3E"),
-    linear-gradient(160deg, #e6f7f4, #cfeaff);
-}
-  h1, h2 { color: teal; }
-  input, select, button { display: block; width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 10px; font-size: 16px; }
-  button { background: teal; color: white; border: none; border-radius: 8px; }
-  #result { border-radius: 8px; white-space: pre-line; overflow-wrap: anywhere; }
-</style>
+<link rel="stylesheet" href="style.css">
 
 <h1>Is this health video true?</h1>
-<p>General information, not a diagnosis. If you feel very unwell, get medical help now.</p>
-<input id="link" placeholder="Paste a video link">
-<input id="question" placeholder="Your question about this video (optional)">
-<button onclick="speak()">🎤 Speak your question (English)</button>
-<label for="language">Doctor should reply in:</label>
+<p>General information, not a diagnosis. If you feel very unwell, get medical help now. Don't type private details.</p>
+<input id="link" maxlength="400" placeholder="Paste a video link">
+<input id="question" maxlength="300" placeholder="Your question (optional)">
+<button id="mic">🎤 Speak your question (English)</button>
 <select id="language">
-  <option>English</option>
-  <option>Twi</option>
-  <option>Ga</option>
-  <option>Ewe</option>
-  <option>Hausa</option>
-  <option>French</option>
+  <option>English</option><option>Twi</option><option>Ga</option>
+  <option>Ewe</option><option>Hausa</option><option>French</option>
 </select>
-<button onclick="check()">Check it</button>
+<button id="check">Check it</button>
 <p id="result"></p>
 
-<script>
-  const checked = {
-    "https://example.com/salt-video": "FALSE: Do not try this. (Demo doctor)"
+<script type="module">
+  import { video, getDoc, setDoc } from "./firebase.js";
+  const EMAIL_CODE = "69dc159d2de24cbd4488ba42cf9b7723";
+  const get = id => document.getElementById(id);
+
+  function show(text) {
+    const result = get("result");
+    result.textContent = text;
+    let colour = "lightgray";
+    if (text.includes("TRUE:")) colour = "lightgreen";
+    if (text.includes("CAUTION:")) colour = "gold";
+    if (text.includes("FALSE:")) colour = "salmon";
+    result.style.cssText = "padding:20px; font-size:20px; background:" + colour;
+  }
+
+  get("check").onclick = async function () {
+    const link = get("link").value.trim();
+    if (!link.startsWith("http")) return show("Paste a full link that starts with http.");
+    show("Checking...");
+    try {
+      const found = await getDoc(video(link));
+      if (found.exists()) {
+        const reviews = found.data().reviews;
+        show(reviews.length ? reviews.map(r => r.text).join("\n\n")
+          : "Still waiting for a doctor. Don't try this.");
+        return;
+      }
+      const question = get("question").value.trim() + " (Reply in " + get("language").value + ")";
+      await setDoc(video(link), { link: link, question: question, reviews: [] });
+      show("Not checked yet. Don't try this. Sent to the doctor's list.");
+      fetch("https://formsubmit.co/ajax/" + EMAIL_CODE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ _subject: "New askamedic question", video: link, question: question })
+      }).catch(error => console.log("Email not sent:", error));
+    } catch (error) {
+      show("Something went wrong: " + error.code);
+    }
   };
 
-  function speak() {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const box = document.getElementById("question");
-  if (!Recognition) {
-    box.placeholder = "Voice typing isn't supported in this browser";
-    return;
-  }
-  const mic = new Recognition();
-  mic.lang = "en-GH";
-  mic.onresult = event => { box.value = event.results[0][0].transcript; };
-  mic.onerror = event => { box.placeholder = "Voice error: " + event.error; };
-  mic.start();
-}
-  function check() {
-    const link = document.getElementById("link").value.trim();
-    const result = document.getElementById("result");
-    let answer = "";
-
-    if (!link.startsWith("http")) {
-      answer = "Paste a full link that starts with http.";
-    } else if (link in checked || localStorage.getItem(link)) {
-      answer = localStorage.getItem(link) || checked[link];
-    } else {
-     const typed = document.getElementById("question").value.trim();
-const language = document.getElementById("language").value;
-const question = typed + " (Reply in " + language + ")";
-      if (question) {
-        localStorage.setItem("q:" + link, question);
-      }
-
-      const queue = JSON.parse(localStorage.getItem("queue")) || [];
-      if (!queue.includes(link)) {
-        queue.push(link);
-        localStorage.setItem("queue", JSON.stringify(queue));
-
-        fetch("https://formsubmit.co/ajax/69dc159d2de24cbd4488ba42cf9b7723", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "Accept": "application/json" },
-          body: JSON.stringify({
-            _subject: "New askamedic question",
-            video: link,
-            question: question || "No question typed"
-          })
-        }).then(response => response.json())
-          .then(data => console.log("FormSubmit says:", data))
-          .catch(error => console.log("Email not sent:", error));
-      }
-      answer = "Not checked yet. Don't try this. Added to the doctor's list.";
-    }
-
-    // the last match wins, so FALSE (red) beats the others
-    let colour = "lightgray";
-    if (answer.includes("TRUE:")) colour = "lightgreen";
-    if (answer.includes("CAUTION:")) colour = "gold";
-    if (answer.includes("FALSE:")) colour = "salmon";
-
-    result.textContent = answer;
-    result.style.backgroundColor = colour;
-    result.style.padding = "20px";
-    result.style.fontSize = "20px";
-  }
+  get("mic").onclick = function () {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) return show("Voice typing isn't supported in this browser.");
+    const mic = new Recognition();
+    mic.lang = "en-GH";
+    mic.onresult = event => { get("question").value = event.results[0][0].transcript; };
+    mic.start();
+  };
 </script>
