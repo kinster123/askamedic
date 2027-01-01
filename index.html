@@ -51,7 +51,7 @@
         method: "POST",
         headers: { "Content-Type": "application/json", "Accept": "application/json" },
         body: JSON.stringify({ _subject: "New askamedic question", video: link, question: question })
-      }).catch(error => console.log("Email not sent:", error));
+            }).catch(error => console.log("Email not sent:", error));
     } catch (error) {
       show("Something went wrong: " + error.code);
     }
